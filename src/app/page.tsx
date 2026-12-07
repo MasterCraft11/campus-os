@@ -12,7 +12,7 @@ export default function HomePage() {
   return (
     <div className="flex min-h-screen flex-col">
       <Preloader />
-      <Navbar variant="light" />
+      <Navbar variant="light" followLandingTheme />
       <main className="flex-1">
         <HeroSection />
         <HighlightsStrip />
@@ -21,7 +21,7 @@ export default function HomePage() {
         <SubjectCarousel />
         <MarqueeBand />
       </main>
-      <Footer />
+      <Footer followLandingTheme />
     </div>
   );
 }

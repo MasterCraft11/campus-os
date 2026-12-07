@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAppPreferences } from "@/providers/AppPreferencesProvider";
+import { formatDueDateTime } from "@/lib/utils";
 import type { PriorityItem } from "@/modules/priority-engine/score";
 
 interface SubjectStat {
@@ -339,7 +340,7 @@ export function StudentDashboardClient({
                       <p className="text-xs text-[#6B7280]">{a.description}</p>
                       <span className="mt-1 inline-flex items-center gap-1 font-mono text-[11px] text-[#6B7280]">
                         <Clock className="size-3" />
-                        Due: {new Date(a.dueDate).toLocaleString()}
+                        Due: {formatDueDateTime(a.dueDate)}
                       </span>
                     </div>
 

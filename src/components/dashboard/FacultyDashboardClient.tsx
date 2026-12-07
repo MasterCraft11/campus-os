@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatDueDate } from "@/lib/utils";
 
 interface EnrolledStudent {
   id: string;
@@ -379,7 +380,7 @@ export function FacultyDashboardClient({
                         {a.title}
                       </span>
                       <span className="font-mono text-[10px] text-[#6B7280]">
-                        {new Date(a.dueDate).toLocaleDateString()}
+                        {formatDueDate(a.dueDate)}
                       </span>
                     </div>
                   ))}

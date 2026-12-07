@@ -4,51 +4,57 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useAppPreferences } from "@/providers/AppPreferencesProvider";
+import { createTruncatedIcosahedronData } from "./truncatedIcosahedron";
 
-function HalfPolyhedronMesh({ animationsEnabled }: { animationsEnabled: boolean }) {
+function HalfPolyhedronMesh({
+  animationsEnabled,
+  isDark,
+}: {
+  animationsEnabled: boolean;
+  isDark: boolean;
+}) {
   const groupRef = useRef<THREE.Group>(null);
-
-  const { edgesGeo, vertices } = useMemo(() => {
-    const base = new THREE.IcosahedronGeometry(2.2, 1);
-    const edges = new THREE.EdgesGeometry(base, 1);
-    const posAttr = base.getAttribute("position");
-    const unique = new Map<string, THREE.Vector3>();
-    for (let i = 0; i < posAttr.count; i++) {
-      const v = new THREE.Vector3().fromBufferAttribute(posAttr, i);
-      const key = `${v.x.toFixed(2)},${v.y.toFixed(2)},${v.z.toFixed(2)}`;
-      if (!unique.has(key)) unique.set(key, v);
-    }
-    base.dispose();
-    return { edgesGeo: edges, vertices: Array.from(unique.values()) };
-  }, []);
+  const data = useMemo(() => createTruncatedIcosahedronData(2.2), []);
 
   useEffect(() => {
-    return () => edgesGeo.dispose();
-  }, [edgesGeo]);
+    return () => {
+      data.edgesGeometry.dispose();
+      data.faces.forEach((f) => f.geometry.dispose());
+    };
+  }, [data]);
 
-  useFrame((_, delta) => {
+  useFrame((_, rawDelta) => {
     if (!animationsEnabled || !groupRef.current) return;
+    const delta = Math.min(rawDelta, 0.05);
     groupRef.current.rotation.y += delta * 0.16;
   });
 
+  const edgeColor = isDark ? "#A855F7" : "#0D0D0D";
+  const dotColor = isDark ? "#C084FC" : "#0D0D0D";
+
   return (
     <group ref={groupRef} position={[0, -1.65, 0]} rotation={[0.18, 0.3, 0]}>
-      <lineSegments geometry={edgesGeo}>
-        <lineBasicMaterial color="#0D0D0D" transparent opacity={0.7} />
+      <lineSegments geometry={data.edgesGeometry}>
+        <lineBasicMaterial color={edgeColor} transparent opacity={0.82} />
       </lineSegments>
-      {vertices.map((pos, i) => (
+      {data.vertices.map((pos, i) => (
         <mesh key={i} position={pos}>
-          <sphereGeometry args={[i % 7 === 0 ? 0.05 : 0.036, 8, 8]} />
-          <meshBasicMaterial color={i % 7 === 0 ? "#F4382F" : "#0D0D0D"} />
+          <sphereGeometry args={[0.038, 10, 10]} />
+          <meshBasicMaterial color={dotColor} />
         </mesh>
       ))}
     </group>
   );
 }
 
-export default function FooterPolyhedron() {
+export default function FooterPolyhedron({
+  theme = "light",
+}: {
+  theme?: "light" | "dark";
+}) {
   const { animationsEnabled } = useAppPreferences();
   const [webglOk, setWebglOk] = useState(true);
+  const isDark = theme === "dark";
 
   useEffect(() => {
     try {
@@ -60,24 +66,40 @@ export default function FooterPolyhedron() {
     }
   }, []);
 
+  const strokeColor = isDark ? "#A855F7" : "#0D0D0D";
+  const dotColor = isDark ? "#C084FC" : "#0D0D0D";
+
   if (!webglOk || !animationsEnabled) {
     return (
-      <svg viewBox="0 0 360 160" fill="none" aria-hidden="true" className="h-44 w-80 opacity-85">
-        <polygon points="180,14 115,52 95,120 265,120 245,52" stroke="#0D0D0D" strokeWidth="1" />
-        <line x1="180" y1="14" x2="180" y2="95" stroke="#0D0D0D" strokeWidth="1" />
-        <line x1="115" y1="52" x2="180" y2="95" stroke="#0D0D0D" strokeWidth="1" />
-        <line x1="245" y1="52" x2="180" y2="95" stroke="#0D0D0D" strokeWidth="1" />
-        <circle cx="180" cy="14" r="3" fill="#0D0D0D" />
-        <circle cx="245" cy="52" r="3" fill="#F4382F" />
-        <circle cx="180" cy="95" r="3.5" fill="#0D0D0D" />
+      <svg
+        viewBox="0 0 360 160"
+        fill="none"
+        aria-hidden="true"
+        className="h-44 w-80 opacity-85"
+      >
+        <polygon
+          points="180,14 115,52 95,120 265,120 245,52"
+          stroke={strokeColor}
+          strokeWidth="1"
+        />
+        <line x1="180" y1="14" x2="180" y2="95" stroke={strokeColor} strokeWidth="1" />
+        <line x1="115" y1="52" x2="180" y2="95" stroke={strokeColor} strokeWidth="1" />
+        <line x1="245" y1="52" x2="180" y2="95" stroke={strokeColor} strokeWidth="1" />
+        <circle cx="180" cy="14" r="3" fill={dotColor} />
+        <circle cx="245" cy="52" r="3" fill={isDark ? "#E879F9" : "#F4382F"} />
+        <circle cx="180" cy="95" r="3.5" fill={dotColor} />
       </svg>
     );
   }
 
   return (
     <div className="h-44 w-full max-w-md">
-      <Canvas dpr={[1, 2]} camera={{ position: [0, 0.2, 4.2], fov: 42 }} gl={{ antialias: true, alpha: true }}>
-        <HalfPolyhedronMesh animationsEnabled={animationsEnabled} />
+      <Canvas
+        dpr={[1, 2]}
+        camera={{ position: [0, 0.2, 4.2], fov: 42 }}
+        gl={{ antialias: true, alpha: true }}
+      >
+        <HalfPolyhedronMesh animationsEnabled={animationsEnabled} isDark={isDark} />
       </Canvas>
     </div>
   );

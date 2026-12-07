@@ -41,6 +41,7 @@ export interface TranslationDictionary {
     animations: string;
     readableMode: string;
     sound: string;
+    theme: string;
     language: string;
     on: string;
     off: string;
@@ -108,6 +109,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       animations: "ANIMATIONS",
       readableMode: "READABLE MODE",
       sound: "SOUND",
+      theme: "LANDING THEME",
       language: "LANGUAGE",
       on: "ON",
       off: "OFF",
@@ -169,6 +171,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       animations: "एनिमेशन",
       readableMode: "पठनीय मोड",
       sound: "ध्वनि",
+      theme: "लैंडिंग थीम",
       language: "भाषा",
       on: "चालू",
       off: "बंद",

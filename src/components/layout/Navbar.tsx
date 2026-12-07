@@ -11,11 +11,12 @@ import { cn } from "@/lib/utils";
 
 interface NavbarProps {
   variant?: "light" | "dark";
+  followLandingTheme?: boolean;
 }
 
-export function Navbar({ variant = "light" }: NavbarProps) {
+export function Navbar({ variant = "light", followLandingTheme = false }: NavbarProps) {
   const pathname = usePathname();
-  const { t } = useAppPreferences();
+  const { t, landingTheme } = useAppPreferences();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const links = [
@@ -25,7 +26,7 @@ export function Navbar({ variant = "light" }: NavbarProps) {
     { href: "/dashboard/student", label: t.nav.portal, match: "/dashboard" },
   ];
 
-  const isDark = variant === "dark";
+  const isDark = (followLandingTheme ? landingTheme : variant) === "dark";
 
   return (
     <>

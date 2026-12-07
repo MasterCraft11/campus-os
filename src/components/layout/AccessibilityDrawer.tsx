@@ -15,11 +15,13 @@ export function AccessibilityDrawer() {
     readableMode,
     soundEnabled,
     locale,
+    themePreference,
     t,
     toggleAnimations,
     toggleReadableMode,
     toggleSound,
     setLocale,
+    setThemePreference,
   } = useAppPreferences();
 
   return (
@@ -80,6 +82,31 @@ export function AccessibilityDrawer() {
                   offLabel={t.accessibility.off}
                   onClick={toggleSound}
                 />
+
+                <div className="flex items-center justify-between border border-black/15 bg-white p-3">
+                  <span className="font-mono text-xs font-medium uppercase">
+                    {t.accessibility.theme}
+                  </span>
+                  <div className="flex border border-black/20">
+                    {(["system", "light", "dark"] as const).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => setThemePreference(mode)}
+                        className={cn(
+                          "px-2 py-1 font-mono text-[10px] font-bold uppercase",
+                          themePreference === mode
+                            ? mode === "dark"
+                              ? "bg-[#9333EA] text-white"
+                              : "bg-[#0D0D0D] text-white"
+                            : "bg-white text-[#0D0D0D]"
+                        )}
+                      >
+                        {mode}
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
                 <div className="flex items-center justify-between border border-black/15 bg-white p-3">
                   <span className="font-mono text-xs font-medium uppercase">
