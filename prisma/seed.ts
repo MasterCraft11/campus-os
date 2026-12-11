@@ -7,6 +7,14 @@ async function main() {
   console.log("Seeding CampusOS database...");
 
   // Clear existing data in dependency order for idempotent re-seeding
+  await prisma.attendanceCandidate.deleteMany();
+  await prisma.attendanceCapture.deleteMany();
+  await prisma.attendanceAuditLog.deleteMany();
+  await prisma.attendanceSession.deleteMany();
+  await prisma.faceProfile.deleteMany();
+  await prisma.codingSubmission.deleteMany();
+  await prisma.codingAssignmentConfig.deleteMany();
+  await prisma.courseNote.deleteMany();
   await prisma.announcement.deleteMany();
   await prisma.exam.deleteMany();
   await prisma.assignmentSubmission.deleteMany();
