@@ -24,12 +24,34 @@ export function MarqueeBand() {
         return;
       }
 
-      gsap.to(".marquee-track", {
+      const tween = gsap.to(".marquee-track", {
         xPercent: -50,
         duration: 24,
         ease: "none",
         repeat: -1,
       });
+
+      const el = containerRef.current;
+      let isVisible = true;
+      const syncPlayback = () => {
+        if (isVisible && !document.hidden) tween.play();
+        else tween.pause();
+      };
+
+      const obs =
+        el && typeof IntersectionObserver !== "undefined"
+          ? new IntersectionObserver((entries) => {
+              isVisible = Boolean(entries[0]?.isIntersecting);
+              syncPlayback();
+            })
+          : null;
+      if (el && obs) obs.observe(el);
+      document.addEventListener("visibilitychange", syncPlayback);
+
+      return () => {
+        obs?.disconnect();
+        document.removeEventListener("visibilitychange", syncPlayback);
+      };
     },
     { scope: containerRef, dependencies: [animationsEnabled], revertOnUpdate: true }
   );

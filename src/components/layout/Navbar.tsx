@@ -23,7 +23,7 @@ export function Navbar({ variant = "light", followLandingTheme = false }: Navbar
     { href: "/#modules", label: t.nav.modules, match: "/#modules" },
     { href: "/roadmap", label: t.nav.roadmap, match: "/roadmap" },
     { href: "/#subjects", label: t.nav.about, match: "/#subjects" },
-    { href: "/dashboard/student", label: t.nav.portal, match: "/dashboard" },
+    { href: "/dashboard", label: t.nav.portal, match: "/dashboard" },
   ];
 
   const isDark = (followLandingTheme ? landingTheme : variant) === "dark";
@@ -54,6 +54,7 @@ export function Navbar({ variant = "light", followLandingTheme = false }: Navbar
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch={item.match === "/dashboard" ? false : undefined}
                   className={cn(
                     "font-mono text-[11px] font-medium uppercase tracking-[0.16em] transition-colors",
                     active

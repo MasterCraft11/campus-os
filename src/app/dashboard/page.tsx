@@ -1,13 +1,24 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import {
+  parseLandingSection,
+  resolveDashboardDestination,
+} from "@/modules/navigation/dashboard-links";
 
-export default async function DashboardIndexPage() {
+export default async function DashboardIndexPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ section?: string }>;
+}) {
   const session = await auth();
   const role = session?.user?.role;
+  const params = await searchParams;
+  const section = parseLandingSection(params?.section);
 
-  if (role === "FACULTY") redirect("/dashboard/faculty");
-  if (role === "ADMIN") redirect("/dashboard/admin");
-  if (role === "STUDENT") redirect("/dashboard/student");
+  if (role === "FACULTY" || role === "ADMIN" || role === "STUDENT") {
+    redirect(resolveDashboardDestination(role, section));
+  }
 
-  redirect("/login");
+  const target = section === "home" ? "/dashboard" : `/dashboard?section=${section}`;
+  redirect(`/login?callbackUrl=${encodeURIComponent(target)}`);
 }

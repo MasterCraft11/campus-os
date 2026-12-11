@@ -28,8 +28,25 @@ export function Preloader() {
 
     setVisible(true);
     let frame = 0;
+    let exitTimer: ReturnType<typeof setTimeout> | undefined;
+    let hideTimer: ReturnType<typeof setTimeout> | undefined;
+    let finished = false;
     const start = performance.now();
-    const duration = 1300;
+    const duration = 900;
+
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      setProgress(100);
+      setShowCrest(true);
+      try {
+        sessionStorage.setItem("campusos_loaded", "1");
+      } catch {
+        // Ignore restricted storage
+      }
+      exitTimer = setTimeout(() => setExiting(true), 250);
+      hideTimer = setTimeout(() => setVisible(false), 650);
+    };
 
     const tick = (now: number) => {
       const elapsed = now - start;
@@ -39,15 +56,20 @@ export function Preloader() {
       if (pct < 100) {
         frame = requestAnimationFrame(tick);
       } else {
-        setShowCrest(true);
-        sessionStorage.setItem("campusos_loaded", "1");
-        setTimeout(() => setExiting(true), 450);
-        setTimeout(() => setVisible(false), 850);
+        finish();
       }
     };
 
+    // Safety timer prevents rAF throttling in background tabs from keeping the overlay stuck
+    const fallbackTimer = setTimeout(finish, 1800);
     frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(fallbackTimer);
+      if (exitTimer) clearTimeout(exitTimer);
+      if (hideTimer) clearTimeout(hideTimer);
+    };
   }, [animationsEnabled]);
 
   if (!visible) return null;
@@ -59,8 +81,17 @@ export function Preloader() {
   return (
     <div
       aria-label="Loading CampusOS"
-      className={`fixed inset-0 z-50 flex flex-col justify-between bg-[#0D0D0D] p-6 text-white transition-transform duration-500 ease-in-out md:p-12 ${
-        exiting ? "-translate-y-full" : "translate-y-0"
+      onClick={() => {
+        try {
+          sessionStorage.setItem("campusos_loaded", "1");
+        } catch {
+          // Ignore restricted storage
+        }
+        setExiting(true);
+        setVisible(false);
+      }}
+      className={`fixed inset-0 z-50 flex flex-col justify-between bg-[#0D0D0D] p-6 text-white transition-transform duration-300 ease-in-out md:p-12 ${
+        exiting ? "pointer-events-none -translate-y-full" : "translate-y-0"
       }`}
     >
       <div className="font-display text-3xl font-bold uppercase tracking-wider md:text-5xl">

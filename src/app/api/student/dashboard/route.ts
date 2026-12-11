@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/modules/auth/rbac";
+import { computeSubjectAttendanceStats } from "@/modules/attendance/student-attendance";
 import { computeAcademicPriorities } from "@/modules/priority-engine/score";
 
 const ToggleSubmissionSchema = z.object({
@@ -28,14 +29,17 @@ export async function GET() {
 
   const courseIds = enrollments.map((e) => e.courseId);
 
-  const [attendanceRecords, assignments, submissions, exams, announcements] =
+  const [attendanceRecords, assignments, submissions, exams, announcements, notes] =
     await Promise.all([
       prisma.attendanceRecord.findMany({
         where: { studentId, courseId: { in: courseIds } },
       }),
       prisma.assignment.findMany({
         where: { courseId: { in: courseIds } },
-        include: { course: { select: { code: true, name: true } } },
+        include: {
+          course: { select: { code: true, name: true } },
+          codingConfig: { select: { id: true } },
+        },
         orderBy: { dueDate: "asc" },
       }),
       prisma.assignmentSubmission.findMany({
@@ -57,29 +61,22 @@ export async function GET() {
         orderBy: { createdAt: "desc" },
         take: 20,
       }),
+      prisma.courseNote.findMany({
+        where: { courseId: { in: courseIds } },
+        include: {
+          course: { select: { code: true, name: true } },
+          author: { select: { name: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 30,
+      }),
     ]);
 
   const submissionMap = new Map(
     submissions.map((s) => [s.assignmentId, s.status])
   );
 
-  const subjects = enrollments.map((enr) => {
-    const records = attendanceRecords.filter((r) => r.courseId === enr.courseId);
-    const total = records.length;
-    const present = records.filter((r) => r.status === "PRESENT").length;
-    const percentage = total > 0 ? Math.round((present / total) * 100) : 100;
-
-    return {
-      courseId: enr.course.id,
-      code: enr.course.code,
-      name: enr.course.name,
-      facultyName: enr.course.faculty.name,
-      present,
-      total,
-      percentage,
-      isLowAttendance: total > 0 && percentage < 75,
-    };
-  });
+  const subjects = computeSubjectAttendanceStats(enrollments, attendanceRecords);
 
   const formattedAssignments = assignments.map((a) => ({
     id: a.id,
@@ -90,6 +87,11 @@ export async function GET() {
     description: a.description,
     dueDate: a.dueDate.toISOString(),
     status: (submissionMap.get(a.id) ?? "PENDING") as "PENDING" | "SUBMITTED",
+    isCoding: Boolean(a.codingConfig),
+    attachmentName: a.attachmentName,
+    attachmentUrl: a.attachmentKey
+      ? `/api/academic-files/download?type=assignment&id=${a.id}`
+      : null,
   }));
 
   const formattedExams = exams.map((e) => ({
@@ -122,6 +124,23 @@ export async function GET() {
       authorName: n.author.name,
       authorRole: n.author.role,
       createdAt: n.createdAt.toISOString(),
+      attachmentName: n.attachmentName,
+      attachmentUrl: n.attachmentKey
+        ? `/api/academic-files/download?type=announcement&id=${n.id}`
+        : null,
+    })),
+    notes: notes.map((note) => ({
+      id: note.id,
+      courseCode: note.course.code,
+      courseName: note.course.name,
+      title: note.title,
+      content: note.content,
+      authorName: note.author.name,
+      createdAt: note.createdAt.toISOString(),
+      attachmentName: note.attachmentName,
+      attachmentUrl: note.attachmentKey
+        ? `/api/academic-files/download?type=note&id=${note.id}`
+        : null,
     })),
   });
 }
@@ -141,9 +160,16 @@ export async function PATCH(req: NextRequest) {
 
   const assignment = await prisma.assignment.findUnique({
     where: { id: parsed.data.assignmentId },
+    include: { codingConfig: { select: { id: true } } },
   });
   if (!assignment) {
     return NextResponse.json({ error: "Assignment not found" }, { status: 404 });
+  }
+  if (assignment.codingConfig) {
+    return NextResponse.json(
+      { error: "Coding assignments must be submitted through the coding workspace before the deadline." },
+      { status: 400 }
+    );
   }
 
   const enrolled = await prisma.enrollment.findUnique({

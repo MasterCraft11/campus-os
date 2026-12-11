@@ -78,10 +78,19 @@ const MODULES: ModuleNode[] = [
   },
 ];
 
+const MODULE_SECTION_MAP: Record<string, string> = {
+  "01": "attendance",
+  "02": "assignments",
+  "03": "notes",
+  "04": "announcements",
+  "05": "priorities",
+};
+
 export function ModulesMap() {
   const { animationsEnabled, t } = useAppPreferences();
   const [selectedId, setSelectedId] = useState("05");
   const active = MODULES.find((m) => m.id === selectedId) ?? MODULES[4];
+  const activeSection = MODULE_SECTION_MAP[active.id] ?? "home";
   const containerRef = useRef<HTMLDivElement>(null);
 
   useGSAP(
@@ -213,7 +222,8 @@ export function ModulesMap() {
           </div>
 
           <Link
-            href="/dashboard/student"
+            href={`/dashboard?section=${activeSection}`}
+            prefetch={false}
             className="font-mono text-[11px] uppercase tracking-widest text-white/85 underline-offset-4 hover:text-[#6795FF] hover:underline"
           >
             {t.modules.clickToExplore}

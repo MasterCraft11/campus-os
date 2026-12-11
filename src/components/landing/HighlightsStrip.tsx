@@ -19,21 +19,21 @@ const HIGHLIGHTS = [
     title: "SUBJECT THRESHOLDS",
     role: "Student • Faculty",
     summary: "Real-time per-subject attendance tracking with automatic <75% risk alerts.",
-    href: "/dashboard/student",
+    href: "/dashboard?section=attendance",
   },
   {
     code: "02 // PRIORITY",
     title: "PRIORITY ENGINE",
     role: "Rule-Based Scoring",
     summary: "Ranks urgent deadlines (<48h), low attendance (<75%), and exams (<7d) transparently.",
-    href: "/dashboard/student",
+    href: "/dashboard?section=priorities",
   },
   {
     code: "03 // FEED",
     title: "ANNOUNCEMENTS",
     role: "Faculty • Admin",
     summary: "Unified academic notices across courses without scrolling through chat groups.",
-    href: "/dashboard/student",
+    href: "/dashboard?section=announcements",
   },
 ];
 
@@ -98,7 +98,7 @@ export function HighlightsStrip() {
                 : undefined
             }
           >
-            <Link href="/dashboard/student">&gt;&gt; OPEN PORTAL</Link>
+            <Link href="/dashboard" prefetch={false}>&gt;&gt; OPEN PORTAL</Link>
           </Button>
         </div>
 
@@ -154,7 +154,7 @@ export function HighlightsStrip() {
                       : undefined
                   }
                 >
-                  <Link href={item.href}>VIEW MODULE</Link>
+                  <Link href={item.href} prefetch={false}>VIEW MODULE</Link>
                 </Button>
               </div>
             </div>

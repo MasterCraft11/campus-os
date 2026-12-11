@@ -89,7 +89,8 @@ export function RoadmapPreview() {
 
   return (
     <SectionSurface theme="dark" className="px-6 py-16 md:px-12 md:py-20">
-      <div ref={containerRef} className="roadmap-reveal mx-auto flex max-w-7xl flex-col gap-10">
+      <div ref={containerRef}>
+        <div className="roadmap-reveal mx-auto flex max-w-7xl flex-col gap-10">
         <h2 className="text-center font-display text-3xl font-bold uppercase tracking-wider md:text-4xl">
           {t.roadmap.title}
         </h2>
@@ -156,6 +157,7 @@ export function RoadmapPreview() {
             </span>
             <p className="max-w-xs text-sm text-white/75">{current.summary}</p>
           </div>
+        </div>
         </div>
       </div>
     </SectionSurface>

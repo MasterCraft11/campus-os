@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Preloader } from "@/components/layout/Preloader";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
@@ -6,6 +7,7 @@ import { HighlightsStrip } from "@/components/landing/HighlightsStrip";
 import { ModulesMap } from "@/components/landing/ModulesMap";
 import { RoadmapPreview } from "@/components/landing/RoadmapPreview";
 import { SubjectCarousel } from "@/components/landing/SubjectCarousel";
+import { LandingScorecardSlot } from "@/components/landing/LandingScorecardSlot";
 import { MarqueeBand } from "@/components/landing/MarqueeBand";
 
 export default function HomePage() {
@@ -18,7 +20,9 @@ export default function HomePage() {
         <HighlightsStrip />
         <ModulesMap />
         <RoadmapPreview />
-        <SubjectCarousel />
+        <Suspense fallback={<SubjectCarousel isFallback />}>
+          <LandingScorecardSlot />
+        </Suspense>
         <MarqueeBand />
       </main>
       <Footer followLandingTheme />

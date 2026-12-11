@@ -10,7 +10,7 @@ export interface HeroPolyhedronProps {
   theme?: "light" | "dark";
   onFaceHoverChange: (hovering: boolean) => void;
   onRoleCycle: (roleIdx: number) => void;
-  onFaceClick: () => void;
+  onFaceClick: (section?: string) => void;
 }
 
 const LIGHT_BASE_COLOR = new THREE.Color("#0D0D0D");
@@ -18,6 +18,15 @@ const LIGHT_HOVER_COLOR = new THREE.Color("#F4382F");
 const DARK_EDGE_COLOR = new THREE.Color("#A855F7");
 const DARK_DOT_COLOR = new THREE.Color("#C084FC");
 const DARK_HOVER_COLOR = new THREE.Color("#E879F9");
+
+const FACE_SECTION_MAP = [
+  "priorities",
+  "attendance",
+  "modules",
+  "priorities",
+  "assignments",
+  "announcements",
+] as const;
 
 interface FaceCardSpec {
   bg: string;
@@ -166,9 +175,14 @@ function PolyhedronMesh({
   useEffect(() => {
     isDarkRef.current = theme === "dark";
   }, [theme]);
+  const onFaceClickRef = useRef(onFaceClick);
+  useEffect(() => {
+    onFaceClickRef.current = onFaceClick;
+  }, [onFaceClick]);
   const groupRef = useRef<THREE.Group>(null);
   const instancedVerticesRef = useRef<THREE.InstancedMesh>(null);
   const faceMeshesRef = useRef<Array<THREE.Mesh | null>>([]);
+  const compactFaceMeshesRef = useRef<THREE.Mesh[]>([]);
   const faceMaterialsRef = useRef<Array<THREE.MeshBasicMaterial | null>>([]);
 
   // Smooth inertial angular velocity (rad/s)
@@ -201,7 +215,7 @@ function PolyhedronMesh({
     return data.faces.map((_, idx) => (idx * 5 + (idx >= 12 ? 1 : 0)) % textures.length);
   }, [data.faces, textures.length]);
 
-  const vertexSphereGeo = useMemo(() => new THREE.SphereGeometry(0.032, 14, 14), []);
+  const vertexSphereGeo = useMemo(() => new THREE.SphereGeometry(0.032, 8, 8), []);
 
   // Reusable scratch math objects (zero allocations inside useFrame)
   const scratch = useMemo(
@@ -297,10 +311,12 @@ function PolyhedronMesh({
     let nextHovered: number | null = null;
     if (pointerInsideRef.current && !dragRef.current.active) {
       state.raycaster.setFromCamera(state.pointer, state.camera);
-      const meshes = faceMeshesRef.current.filter(
-        (m): m is THREE.Mesh => m !== null
-      );
-      const hits = state.raycaster.intersectObjects(meshes, false);
+      if (compactFaceMeshesRef.current.length !== data.faces.length) {
+        compactFaceMeshesRef.current = faceMeshesRef.current.filter(
+          (m): m is THREE.Mesh => m !== null
+        );
+      }
+      const hits = state.raycaster.intersectObjects(compactFaceMeshesRef.current, false);
       if (hits.length > 0) {
         const hitIdx = hits[0].object.userData.faceIndex as number;
         if ((faceVis[hitIdx] ?? 0) > 0.2) {
@@ -415,7 +431,8 @@ function PolyhedronMesh({
       const wasClick = dragRef.current.movedPx < 6;
       dragRef.current.active = false;
       if (wasClick && hoveredFaceRef.current !== null) {
-        onFaceClick();
+        const texIdx = faceTextureIndices[hoveredFaceRef.current] ?? 0;
+        onFaceClickRef.current(FACE_SECTION_MAP[texIdx]);
       }
     };
 
@@ -425,7 +442,7 @@ function PolyhedronMesh({
       window.removeEventListener("pointermove", handleMove);
       window.removeEventListener("pointerup", handleUp);
     };
-  }, [onFaceClick]);
+  }, [faceTextureIndices]);
 
   return (
     <group
@@ -532,6 +549,9 @@ export function StaticPolyhedronFallback({
 export default function HeroPolyhedron(props: HeroPolyhedronProps) {
   const [webglOk, setWebglOk] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
+  const [inView, setInView] = useState(true);
+  const [tabVisible, setTabVisible] = useState(true);
+  const containerRef = useRef<HTMLDivElement>(null);
   const pointerInsideRef = useRef(false);
 
   useEffect(() => {
@@ -547,12 +567,35 @@ export default function HeroPolyhedron(props: HeroPolyhedronProps) {
     }
   }, []);
 
+  useEffect(() => {
+    const onVis = () => setTabVisible(!document.hidden);
+    onVis();
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]) setInView(entries[0].isIntersecting);
+      },
+      { rootMargin: "100px" }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [webglOk, isMobile, props.animationsEnabled]);
+
   if (!webglOk || isMobile || !props.animationsEnabled) {
     return <StaticPolyhedronFallback onClick={props.onFaceClick} theme={props.theme} />;
   }
 
+  const shouldAnimate = inView && tabVisible;
+
   return (
     <div
+      ref={containerRef}
       className="h-[360px] w-full max-w-[460px] cursor-grab active:cursor-grabbing md:h-[440px]"
       onPointerEnter={() => {
         pointerInsideRef.current = true;
@@ -565,12 +608,13 @@ export default function HeroPolyhedron(props: HeroPolyhedronProps) {
       }}
     >
       <Canvas
-        dpr={[1, 2]}
+        frameloop={shouldAnimate ? "always" : "never"}
+        dpr={[1, 1.5]}
         camera={{ position: [0, 0, 5.95], fov: 42 }}
         gl={{
           antialias: true,
           alpha: true,
-          powerPreference: "high-performance",
+          powerPreference: "default",
         }}
       >
         <PolyhedronMesh {...props} pointerInsideRef={pointerInsideRef} />

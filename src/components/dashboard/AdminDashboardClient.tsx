@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { BookPlus, Trash2, UserPlus, Users } from "lucide-react";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { BracketLabel } from "@/components/brand/BracketLabel";
@@ -238,12 +239,19 @@ export function AdminDashboardClient({
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <Card className="bg-white lg:col-span-5">
             <CardHeader className="border-b border-black/10">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <div>
                   <BracketLabel variant="bracket">CREATE ACCOUNT</BracketLabel>
                   <CardTitle className="mt-1">ADD USER</CardTitle>
                 </div>
-                <UserPlus className="size-5 text-[#3051A1]" />
+                <div className="flex items-center gap-2">
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/dashboard/admin/face-enrolment">
+                      FACE ENROLMENT
+                    </Link>
+                  </Button>
+                  <UserPlus className="size-5 text-[#3051A1]" />
+                </div>
               </div>
             </CardHeader>
             <CardContent className="pt-4">
@@ -346,7 +354,7 @@ export function AdminDashboardClient({
 
         {/* Courses & Enrolments */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <Card className="bg-white lg:col-span-6">
+          <Card id="courses" className="bg-white lg:col-span-6">
             <CardHeader className="border-b border-black/10">
               <div className="flex items-center justify-between">
                 <div>
@@ -409,7 +417,7 @@ export function AdminDashboardClient({
             </CardContent>
           </Card>
 
-          <Card className="bg-white lg:col-span-6">
+          <Card id="enrolments" className="bg-white lg:col-span-6">
             <CardHeader className="border-b border-black/10">
               <BracketLabel variant="bracket" className="text-[#EE3834]">
                 REGISTRATIONS

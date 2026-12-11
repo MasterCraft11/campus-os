@@ -11,7 +11,7 @@ export default async function FacultyDashboardPage() {
 
   const facultyId = session.user.id;
 
-  const [courses, assignments, announcements] = await Promise.all([
+  const [courses, assignments, announcements, notes] = await Promise.all([
     prisma.course.findMany({
       where: { facultyId },
       include: {
@@ -26,7 +26,10 @@ export default async function FacultyDashboardPage() {
     }),
     prisma.assignment.findMany({
       where: { createdById: facultyId },
-      include: { course: { select: { code: true } } },
+      include: {
+        course: { select: { code: true } },
+        codingConfig: { select: { id: true } },
+      },
       orderBy: { dueDate: "asc" },
     }),
     prisma.announcement.findMany({
@@ -34,6 +37,12 @@ export default async function FacultyDashboardPage() {
       include: { course: { select: { code: true } } },
       orderBy: { createdAt: "desc" },
       take: 10,
+    }),
+    prisma.courseNote.findMany({
+      where: { authorId: facultyId },
+      include: { course: { select: { code: true } } },
+      orderBy: { createdAt: "desc" },
+      take: 20,
     }),
   ]);
 
@@ -56,12 +65,32 @@ export default async function FacultyDashboardPage() {
         courseCode: a.course.code,
         title: a.title,
         dueDate: a.dueDate.toISOString(),
+        isCoding: Boolean(a.codingConfig),
+        attachmentName: a.attachmentName,
+        attachmentUrl: a.attachmentKey
+          ? `/api/academic-files/download?type=assignment&id=${a.id}`
+          : null,
       }))}
       initialAnnouncements={announcements.map((n) => ({
         id: n.id,
         title: n.title,
         courseCode: n.course?.code ?? "CAMPUS",
         createdAt: n.createdAt.toISOString(),
+        attachmentName: n.attachmentName,
+        attachmentUrl: n.attachmentKey
+          ? `/api/academic-files/download?type=announcement&id=${n.id}`
+          : null,
+      }))}
+      initialNotes={notes.map((note) => ({
+        id: note.id,
+        courseCode: note.course.code,
+        title: note.title,
+        content: note.content,
+        createdAt: note.createdAt.toISOString(),
+        attachmentName: note.attachmentName,
+        attachmentUrl: note.attachmentKey
+          ? `/api/academic-files/download?type=note&id=${note.id}`
+          : null,
       }))}
     />
   );

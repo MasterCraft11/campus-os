@@ -16,32 +16,51 @@ export function PageTransition() {
   const pathname = usePathname();
   const { animationsEnabled } = useAppPreferences();
   const curtainRef = useRef<HTMLDivElement>(null);
-  const isFirstMount = useRef(true);
+  const lastPathRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (isFirstMount.current) {
-      isFirstMount.current = false;
+    if (lastPathRef.current === null) {
+      lastPathRef.current = pathname;
       return;
     }
+    if (lastPathRef.current === pathname) {
+      return;
+    }
+    lastPathRef.current = pathname;
 
-    ScrollTrigger.refresh();
-
-    if (!animationsEnabled || !curtainRef.current) return;
-
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        curtainRef.current,
-        { yPercent: 0, autoAlpha: 1 },
-        {
-          yPercent: -100,
-          autoAlpha: 0,
-          duration: 0.42,
-          ease: "power3.inOut",
-        }
-      );
+    const refreshFrame = requestAnimationFrame(() => {
+      try {
+        ScrollTrigger.refresh();
+      } catch {
+        // Ignore refresh errors during rapid route transitions
+      }
     });
 
-    return () => ctx.revert();
+    if (!animationsEnabled || !curtainRef.current) {
+      return () => cancelAnimationFrame(refreshFrame);
+    }
+
+    const target = curtainRef.current;
+    const tween = gsap.fromTo(
+      target,
+      { yPercent: 0, autoAlpha: 0.92 },
+      {
+        yPercent: -100,
+        autoAlpha: 0,
+        duration: 0.35,
+        ease: "power3.inOut",
+        overwrite: true,
+        onComplete: () => {
+          gsap.set(target, { autoAlpha: 0, yPercent: -100 });
+        },
+      }
+    );
+
+    return () => {
+      cancelAnimationFrame(refreshFrame);
+      tween.kill();
+      gsap.set(target, { autoAlpha: 0, yPercent: -100 });
+    };
   }, [pathname, animationsEnabled]);
 
   return (

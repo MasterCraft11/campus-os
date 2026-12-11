@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { Cpu } from "lucide-react";
@@ -67,6 +67,16 @@ function runScrambleTween(
 
 export function HeroSection() {
   const router = useRouter();
+  const handleFaceClick = useCallback(
+    (section?: string) => {
+      if (section === "modules") {
+        router.push("/#modules");
+      } else {
+        router.push(section ? `/dashboard?section=${section}` : "/dashboard");
+      }
+    },
+    [router]
+  );
   const { animationsEnabled, landingTheme, t } = useAppPreferences();
   const isDark = landingTheme === "dark";
   const [roleIdx, setRoleIdx] = useState(0);
@@ -244,7 +254,7 @@ export function HeroSection() {
             theme={landingTheme}
             onFaceHoverChange={setHoveringFace}
             onRoleCycle={setRoleIdx}
-            onFaceClick={() => router.push("/dashboard/student")}
+            onFaceClick={handleFaceClick}
           />
         </div>
 

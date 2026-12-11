@@ -14,14 +14,29 @@ function HalfPolyhedronMesh({
   isDark: boolean;
 }) {
   const groupRef = useRef<THREE.Group>(null);
+  const instancedRef = useRef<THREE.InstancedMesh>(null);
   const data = useMemo(() => createTruncatedIcosahedronData(2.2), []);
+  const sphereGeo = useMemo(() => new THREE.SphereGeometry(0.038, 8, 8), []);
+
+  useEffect(() => {
+    const inst = instancedRef.current;
+    if (!inst) return;
+    const dummy = new THREE.Object3D();
+    data.vertices.forEach((pos, idx) => {
+      dummy.position.copy(pos);
+      dummy.updateMatrix();
+      inst.setMatrixAt(idx, dummy.matrix);
+    });
+    inst.instanceMatrix.needsUpdate = true;
+  }, [data.vertices]);
 
   useEffect(() => {
     return () => {
       data.edgesGeometry.dispose();
       data.faces.forEach((f) => f.geometry.dispose());
+      sphereGeo.dispose();
     };
-  }, [data]);
+  }, [data, sphereGeo]);
 
   useFrame((_, rawDelta) => {
     if (!animationsEnabled || !groupRef.current) return;
@@ -37,12 +52,12 @@ function HalfPolyhedronMesh({
       <lineSegments geometry={data.edgesGeometry}>
         <lineBasicMaterial color={edgeColor} transparent opacity={0.82} />
       </lineSegments>
-      {data.vertices.map((pos, i) => (
-        <mesh key={i} position={pos}>
-          <sphereGeometry args={[0.038, 10, 10]} />
-          <meshBasicMaterial color={dotColor} />
-        </mesh>
-      ))}
+      <instancedMesh
+        ref={instancedRef}
+        args={[sphereGeo, undefined, data.vertices.length]}
+      >
+        <meshBasicMaterial color={dotColor} />
+      </instancedMesh>
     </group>
   );
 }
@@ -54,7 +69,40 @@ export default function FooterPolyhedron({
 }) {
   const { animationsEnabled } = useAppPreferences();
   const [webglOk, setWebglOk] = useState(true);
+  const [hasEntered, setHasEntered] = useState(false);
+  const [inView, setInView] = useState(false);
+  const [tabVisible, setTabVisible] = useState(true);
+  const hostRef = useRef<HTMLDivElement>(null);
   const isDark = theme === "dark";
+
+  useEffect(() => {
+    const onVis = () => setTabVisible(!document.hidden);
+    onVis();
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
+
+  useEffect(() => {
+    const el = hostRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setHasEntered(true);
+      setInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        setInView(entry.isIntersecting);
+        if (entry.isIntersecting) {
+          setHasEntered(true);
+        }
+      },
+      { rootMargin: "200px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     try {
@@ -69,35 +117,38 @@ export default function FooterPolyhedron({
   const strokeColor = isDark ? "#A855F7" : "#0D0D0D";
   const dotColor = isDark ? "#C084FC" : "#0D0D0D";
 
-  if (!webglOk || !animationsEnabled) {
+  if (!webglOk || !animationsEnabled || !hasEntered) {
     return (
-      <svg
-        viewBox="0 0 360 160"
-        fill="none"
-        aria-hidden="true"
-        className="h-44 w-80 opacity-85"
-      >
-        <polygon
-          points="180,14 115,52 95,120 265,120 245,52"
-          stroke={strokeColor}
-          strokeWidth="1"
-        />
-        <line x1="180" y1="14" x2="180" y2="95" stroke={strokeColor} strokeWidth="1" />
-        <line x1="115" y1="52" x2="180" y2="95" stroke={strokeColor} strokeWidth="1" />
-        <line x1="245" y1="52" x2="180" y2="95" stroke={strokeColor} strokeWidth="1" />
-        <circle cx="180" cy="14" r="3" fill={dotColor} />
-        <circle cx="245" cy="52" r="3" fill={isDark ? "#E879F9" : "#F4382F"} />
-        <circle cx="180" cy="95" r="3.5" fill={dotColor} />
-      </svg>
+      <div ref={hostRef} className="flex h-44 w-full max-w-md items-center justify-center">
+        <svg
+          viewBox="0 0 360 160"
+          fill="none"
+          aria-hidden="true"
+          className="h-44 w-80 opacity-85"
+        >
+          <polygon
+            points="180,14 115,52 95,120 265,120 245,52"
+            stroke={strokeColor}
+            strokeWidth="1"
+          />
+          <line x1="180" y1="14" x2="180" y2="95" stroke={strokeColor} strokeWidth="1" />
+          <line x1="115" y1="52" x2="180" y2="95" stroke={strokeColor} strokeWidth="1" />
+          <line x1="245" y1="52" x2="180" y2="95" stroke={strokeColor} strokeWidth="1" />
+          <circle cx="180" cy="14" r="3" fill={dotColor} />
+          <circle cx="245" cy="52" r="3" fill={isDark ? "#E879F9" : "#F4382F"} />
+          <circle cx="180" cy="95" r="3.5" fill={dotColor} />
+        </svg>
+      </div>
     );
   }
 
   return (
-    <div className="h-44 w-full max-w-md">
+    <div ref={hostRef} className="h-44 w-full max-w-md">
       <Canvas
-        dpr={[1, 2]}
+        frameloop={inView && tabVisible ? "always" : "never"}
+        dpr={[1, 1.5]}
         camera={{ position: [0, 0.2, 4.2], fov: 42 }}
-        gl={{ antialias: true, alpha: true }}
+        gl={{ antialias: true, alpha: true, powerPreference: "default" }}
       >
         <HalfPolyhedronMesh animationsEnabled={animationsEnabled} isDark={isDark} />
       </Canvas>

@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, Bell, CheckCircle2, Clock, FileText } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, Bell, BookOpen, CheckCircle2, Clock, Code2, Download, FileText } from "lucide-react";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { BracketLabel } from "@/components/brand/BracketLabel";
 import { LineupCard } from "@/components/design-system/LineupCard";
@@ -33,6 +34,9 @@ interface AssignmentRow {
   description: string;
   dueDate: string;
   status: "PENDING" | "SUBMITTED";
+  isCoding?: boolean;
+  attachmentName?: string | null;
+  attachmentUrl?: string | null;
 }
 
 interface AnnouncementRow {
@@ -43,6 +47,20 @@ interface AnnouncementRow {
   authorName: string;
   authorRole: string;
   createdAt: string;
+  attachmentName?: string | null;
+  attachmentUrl?: string | null;
+}
+
+interface CourseNoteRow {
+  id: string;
+  courseCode: string;
+  courseName: string;
+  title: string;
+  content: string;
+  authorName: string;
+  createdAt: string;
+  attachmentName?: string | null;
+  attachmentUrl?: string | null;
 }
 
 interface StudentDashboardData {
@@ -56,6 +74,7 @@ interface StudentDashboardData {
   subjects: SubjectStat[];
   assignments: AssignmentRow[];
   announcements: AnnouncementRow[];
+  notes: CourseNoteRow[];
 }
 
 export function StudentDashboardClient({
@@ -144,7 +163,7 @@ export function StudentDashboardClient({
         </div>
 
         {/* Row 1: Today's Priorities Panel + 2D Priority Board */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div id="priorities" className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <Card className="bg-white lg:col-span-5">
             <CardHeader className="border-b border-black/10">
               <BracketLabel variant="comment" className="text-[#6B7280]">
@@ -224,7 +243,7 @@ export function StudentDashboardClient({
         </div>
 
         {/* Row 2: Subject Cards Carousel + Attendance Table */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div id="attendance" className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="flex flex-col items-center justify-center border border-black/15 bg-[#EE3834] p-6 lg:col-span-5">
             {activeSubject ? (
               <SubjectCard
@@ -309,7 +328,7 @@ export function StudentDashboardClient({
 
         {/* Row 3: Assignments & Announcements */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <Card className="bg-white lg:col-span-7">
+          <Card id="assignments" className="bg-white lg:col-span-7">
             <CardHeader className="border-b border-black/10">
               <div className="flex items-center justify-between">
                 <div>
@@ -333,6 +352,7 @@ export function StudentDashboardClient({
                           {a.courseCode}
                         </span>
                         <Badge variant={isDone ? "blue" : "red"}>{a.status}</Badge>
+                        {a.isCoding && <Badge variant="default">PYTHON</Badge>}
                       </div>
                       <p className="mt-1 font-display text-sm font-bold uppercase">
                         {a.title}
@@ -342,24 +362,45 @@ export function StudentDashboardClient({
                         <Clock className="size-3" />
                         Due: {formatDueDateTime(a.dueDate)}
                       </span>
+                      {a.attachmentUrl && a.attachmentName && (
+                        <div className="mt-2">
+                          <a
+                            href={a.attachmentUrl}
+                            download={a.attachmentName}
+                            className="inline-flex items-center gap-1.5 border border-[#3051A1] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#3051A1] hover:bg-[#3051A1] hover:text-white"
+                          >
+                            <Download className="size-3" />
+                            {a.attachmentName}
+                          </a>
+                        </div>
+                      )}
                     </div>
 
-                    <Button
-                      size="sm"
-                      variant={isDone ? "outline" : "default"}
-                      disabled={busyId === a.id}
-                      onClick={() => toggleAssignment(a)}
-                    >
-                      <CheckCircle2 className="size-3.5" />
-                      {isDone ? "MARK PENDING" : "MARK SUBMITTED"}
-                    </Button>
+                    {a.isCoding ? (
+                      <Button asChild size="sm" variant={isDone ? "outline" : "default"}>
+                        <Link href={`/dashboard/student/coding/${a.id}`}>
+                          <Code2 className="size-3.5" />
+                          {isDone ? "VIEW / RESUBMIT CODE" : "OPEN CODING LAB"}
+                        </Link>
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant={isDone ? "outline" : "default"}
+                        disabled={busyId === a.id}
+                        onClick={() => toggleAssignment(a)}
+                      >
+                        <CheckCircle2 className="size-3.5" />
+                        {isDone ? "MARK PENDING" : "MARK SUBMITTED"}
+                      </Button>
+                    )}
                   </div>
                 );
               })}
             </CardContent>
           </Card>
 
-          <Card className="bg-white lg:col-span-5">
+          <Card id="announcements" className="bg-white lg:col-span-5">
             <CardHeader className="border-b border-black/10">
               <div className="flex items-center justify-between">
                 <div>
@@ -382,11 +423,81 @@ export function StudentDashboardClient({
                   </div>
                   <h4 className="font-display text-sm font-bold uppercase">{n.title}</h4>
                   <p className="text-xs text-[#6B7280]">{n.body}</p>
+                  {n.attachmentUrl && n.attachmentName && (
+                    <div className="mt-1">
+                      <a
+                        href={n.attachmentUrl}
+                        download={n.attachmentName}
+                        className="inline-flex items-center gap-1.5 border border-black/20 px-2.5 py-1 font-mono text-[11px] text-[#0D0D0D] hover:border-[#3051A1] hover:text-[#3051A1]"
+                      >
+                        <Download className="size-3" />
+                        {n.attachmentName}
+                      </a>
+                    </div>
+                  )}
                 </div>
               ))}
             </CardContent>
           </Card>
         </div>
+
+        {/* Row 4: Course Notes */}
+        <Card id="notes" className="bg-white">
+          <CardHeader className="border-b border-black/10">
+            <div className="flex items-center justify-between">
+              <div>
+                <BracketLabel variant="bracket" className="text-[#3051A1]">
+                  LECTURE HANDOUTS &amp; MATERIALS
+                </BracketLabel>
+                <CardTitle className="mt-1">COURSE NOTES</CardTitle>
+              </div>
+              <BookOpen className="size-5 text-[#3051A1]" />
+            </div>
+          </CardHeader>
+          <CardContent className="pt-4">
+            {data.notes.length === 0 ? (
+              <p className="py-4 font-mono text-xs text-[#6B7280]">
+                No course notes published by faculty yet.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {data.notes.map((note) => (
+                  <div
+                    key={note.id}
+                    className="flex flex-col justify-between gap-3 border border-black/15 bg-[#FAFAFA] p-4"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <Badge variant="blue">{note.courseCode}</Badge>
+                        <span className="font-mono text-[10px] text-[#6B7280]">
+                          {note.authorName}
+                        </span>
+                      </div>
+                      <h4 className="mt-2 font-display text-sm font-bold uppercase">
+                        {note.title}
+                      </h4>
+                      <p className="mt-1 whitespace-pre-line text-xs text-[#4B5563]">
+                        {note.content}
+                      </p>
+                    </div>
+                    {note.attachmentUrl && note.attachmentName && (
+                      <div className="border-t border-black/10 pt-2">
+                        <a
+                          href={note.attachmentUrl}
+                          download={note.attachmentName}
+                          className="inline-flex items-center gap-1.5 border border-[#3051A1] bg-white px-2.5 py-1 font-mono text-[11px] font-semibold text-[#3051A1] hover:bg-[#3051A1] hover:text-white"
+                        >
+                          <Download className="size-3" />
+                          DOWNLOAD {note.attachmentName}
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </DashboardShell>
   );

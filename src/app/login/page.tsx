@@ -2,6 +2,8 @@
 
 import React, { useState } from "react";
 import { signIn } from "next-auth/react";
+import type { UserRole } from "@/auth.config";
+import { resolvePostLoginRedirect } from "@/modules/navigation/dashboard-links";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { SectionSurface } from "@/components/brand/SectionSurface";
@@ -27,29 +29,38 @@ export default function LoginPage() {
     setError(null);
     setLoading(true);
 
-    const res = await signIn("credentials", {
-      email,
-      password,
-      redirect: false,
-    });
+    try {
+      const res = await signIn("credentials", {
+        email,
+        password,
+        redirect: false,
+      });
 
-    setLoading(false);
+      if (!res || res.error || res.ok === false) {
+        setError("Invalid email or password.");
+        setLoading(false);
+        return;
+      }
 
-    if (res?.error) {
-      setError("Invalid email or password.");
-      return;
-    }
+      // Fetch session to route to role home with full navigation so middleware & RSC receive the fresh cookie
+      const sessionRes = await fetch("/api/auth/session", { cache: "no-store" });
+      if (!sessionRes.ok) {
+        setError("Unable to verify session. Please try again.");
+        setLoading(false);
+        return;
+      }
+      const session = await sessionRes.json();
+      const role = session?.user?.role as UserRole | undefined;
 
-    // Fetch session to route to role home with full navigation so middleware & RSC receive the fresh cookie
-    const sessionRes = await fetch("/api/auth/session", { cache: "no-store" });
-    const session = await sessionRes.json();
-    const role = session?.user?.role as string | undefined;
-
-    if (role === "FACULTY") window.location.assign("/dashboard/faculty");
-    else if (role === "ADMIN") window.location.assign("/dashboard/admin");
-    else if (role === "STUDENT") window.location.assign("/dashboard/student");
-    else {
-      setError("Session could not be established. Please try again.");
+      if (role === "FACULTY" || role === "ADMIN" || role === "STUDENT") {
+        const rawCallback = new URLSearchParams(window.location.search).get("callbackUrl");
+        window.location.assign(resolvePostLoginRedirect(rawCallback, role));
+      } else {
+        setError("Session could not be established. Please try again.");
+        setLoading(false);
+      }
+    } catch {
+      setError("Authentication request failed. Please check the server and try again.");
       setLoading(false);
     }
   };

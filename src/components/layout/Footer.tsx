@@ -65,7 +65,8 @@ export function Footer({ polyhedronSlot, followLandingTheme = false }: FooterPro
               {t.nav.about}
             </Link>
             <Link
-              href="/dashboard/student"
+              href="/dashboard"
+              prefetch={false}
               className={`font-mono text-[11px] font-medium uppercase tracking-[0.16em] ${
                 isDark
                   ? "text-white/80 hover:text-[#A855F7]"
